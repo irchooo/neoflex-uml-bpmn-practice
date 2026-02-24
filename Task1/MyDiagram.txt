@@ -1,0 +1,71 @@
+@startuml
+title Запись к врачу через онлайн-клинику
+
+actor "Пациент" as patient
+participant "Мобильное приложение" as app
+participant "Регистратура" as registry
+participant "Врач" as doctor
+database "Расписание" as schedule
+
+== Поиск врача ==
+patient -> app: 1: Открыть приложение
+app -> app: 2: Загрузить список специализаций
+app --> patient: 3: Показать список врачей
+
+loop Пока не выбран врач
+    patient -> app: 4: Просмотр карточки врача
+    app -> schedule: 5: Запрос свободных слотов
+    schedule --> app: 6: Доступное время
+    app --> patient: 7: Отображение расписания
+end
+
+== Запись на прием ==
+patient -> app: 8: Выбрать время и записаться
+app -> registry: 9: Отправить заявку на запись
+activate registry
+
+alt Есть свободное время
+    registry -> schedule: 10: Забронировать слот
+    activate schedule
+    schedule --> registry: 11: Слот забронирован
+    deactivate schedule
+    
+    par Уведомления
+        registry -> app: 12: Подтверждение записи
+        app --> patient: 13: Показать подтверждение
+        
+        registry -> doctor: 14: Уведомить врача о новом пациенте
+        activate doctor
+        doctor --> registry: 15: Принято
+        deactivate doctor
+    end
+    
+else Время уже занято
+    registry --> app: 12: Ошибка (время занято)
+    app --> patient: 13: Предложить выбрать другое время
+    
+    opt Автоподбор
+        app -> schedule: 14: Запросить ближайшие свободные слоты
+        schedule --> app: 15: Список альтернатив
+        app --> patient: 16: Показать альтернативы
+    end
+end
+deactivate registry
+
+== Напоминание ==
+group Напоминание о визите [За день до приема]
+    registry -> app: 17: Отправить push-уведомление
+    app --> patient: 18: Напоминание о завтрашнем визите
+    
+    alt Подтверждение
+        patient -> app: 19: Подтвердить визит
+        app --> registry: 20: Пациент будет
+    else Отмена
+        patient -> app: 19: Отменить запись
+        app -> registry: 20: Запрос на отмену
+        registry -> schedule: 21: Освободить слот
+        registry -> doctor: 22: Уведомить об отмене
+    end
+end
+
+@enduml

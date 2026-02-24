@@ -1,0 +1,66 @@
+@startuml
+' Диаграмма последовательности для процесса заказа в интернет-магазине
+title Процесс заказа в интернет-магазине
+
+actor "Клиент" as client
+participant "Интернет-магазин" as store
+participant "Склад" as warehouse
+participant "Платежная система" as payment
+
+== Аутентификация ==
+opt Аутентификация
+    client -> store: 1: Ввести логин и пароль
+    activate store
+    store -> store: 2: Аутентификация клиента
+    store --> client: 3: Ответ об успешной аутентификации
+    deactivate store
+end
+
+== Просмотр и выбор товара ==
+client -> store: 4: Нажать на карточку товара
+activate store
+store -> warehouse: 5: Отправить запрос на наличие товара
+activate warehouse
+warehouse --> store: 6: Ответ (информация о наличии)
+deactivate warehouse
+
+
+== Добавление в корзину ==
+alt Товар в наличии
+store --> client: 7: Открыть карточку товара
+deactivate store
+    client -> store: 8: Положить товар в корзину
+    activate store
+    
+    ' Параллельные процессы
+    par Резервирование и создание платежа
+        ' Поток 1: Резервирование товара
+        store -> warehouse: 9: Отправить запрос на резервирование товара
+        activate warehouse
+        warehouse -> warehouse: 10: Зарезервировать товар
+        warehouse --> store: 11: Ответ (товар зарезервирован)
+        deactivate warehouse
+        
+        ' Поток 2: Создание черновика платежа
+        store -> payment: 12: Отправить запрос на создание черновика платежа
+        activate payment
+        payment -> payment: 13: Создать черновик платежа
+        payment --> store: 14: Ответ (черновик создан)
+        deactivate payment
+    end
+    
+    store --> client: 15: Открыть корзину
+    deactivate store
+
+else Товара нет в наличии
+    client -> store: 8: Положить товар в корзину
+    activate store
+    store -> warehouse: 9: Отправить запрос на резервирование товара
+    activate warehouse
+    warehouse --> store: 10: Ответ (товара нет в наличии)
+    deactivate warehouse
+    store --> client: 16: Отобразить уведомление о том, что товар закончился
+    deactivate store
+end
+
+@enduml
